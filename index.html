@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chiller Round">
+<title>Daily Chiller Round</title>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --accent: #3b82f6;
+    --bg: #eef1f6;
+    --card: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --ok: #15803d;
+    --bad: #dc2626;
+    --line: #d1d5db;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
+  .hidden { display: none !important; }
+
+  /* Login */
+  #loginView { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .login-box { width: 100%; max-width: 380px; background: var(--card); padding: 24px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+  .login-box h1 { color: var(--primary); font-size: 1.3rem; text-align: center; margin-bottom: 4px; }
+  .login-box p.sub { text-align: center; color: var(--muted); font-size: .85rem; margin-bottom: 18px; }
+
+  label { display: block; font-weight: 600; font-size: .85rem; color: #4b5563; margin-bottom: 4px; }
+  input, select { width: 100%; padding: 12px; border: 1.5px solid var(--line); border-radius: 8px; font-size: 1rem; background: #fff; outline: none; }
+  input:focus, select:focus { border-color: var(--accent); }
+  .field { margin-bottom: 12px; }
+  button { font-size: 1rem; font-weight: 600; border: none; border-radius: 8px; padding: 13px; cursor: pointer; }
+  .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+  .btn-light { background: #e5e7eb; color: var(--text); }
+  .error { color: var(--bad); font-size: .85rem; margin-top: 10px; text-align: center; }
+
+  /* App header */
+  header { background: var(--primary); color: #fff; padding: 14px 16px 12px; position: sticky; top: 0; z-index: 5; }
+  .head-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  header h1 { font-size: 1.1rem; }
+  .net { font-size: .75rem; padding: 3px 8px; border-radius: 10px; background: rgba(255,255,255,.2); }
+  .net.off { background: #f59e0b; color: #111; }
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .controls input { padding: 9px; font-size: .95rem; }
+  .progress { margin-top: 10px; font-size: .85rem; }
+  .bar { height: 6px; background: rgba(255,255,255,.25); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+  .bar > div { height: 100%; background: #86efac; width: 0; transition: width .3s; }
+
+  /* List */
+  #list { padding: 12px; max-width: 600px; margin: 0 auto; }
+  .chiller { background: var(--card); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); border-left: 5px solid var(--line); cursor: pointer; }
+  .chiller.done { border-left-color: var(--ok); }
+  .chiller.flag { border-left-color: var(--bad); }
+  .num { font-weight: 700; color: var(--primary); width: 28px; text-align: center; }
+  .info { flex: 1; min-width: 0; }
+  .info .name { font-weight: 700; }
+  .info .brand { font-size: .8rem; color: var(--muted); }
+  .info .vals { font-size: .85rem; margin-top: 3px; }
+  .info .vals .bad { color: var(--bad); font-weight: 700; }
+  .badge { font-size: .72rem; padding: 3px 8px; border-radius: 10px; background: #e5e7eb; color: var(--muted); white-space: nowrap; }
+  .done .badge { background: #dcfce7; color: var(--ok); }
+  .flag .badge { background: #fee2e2; color: var(--bad); }
+
+  .actions { padding: 0 12px; max-width: 600px; margin: 6px auto 0; display: flex; gap: 8px; }
+  .actions button { flex: 1; }
+
+  /* Entry sheet */
+  #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
+  .sheet-body { background: var(--card); width: 100%; max-width: 600px; max-height: 94vh; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 18px 16px 24px; }
+  .sheet-body h2 { color: var(--primary); font-size: 1.1rem; }
+  .sheet-body .sub { color: var(--muted); font-size: .85rem; margin-bottom: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .limit { font-size: .75rem; color: var(--muted); margin-top: 3px; }
+  input.over { border-color: var(--bad); background: #fef2f2; }
+  .sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 8px; }
+  .last-by { font-size: .75rem; color: var(--muted); margin-top: 10px; text-align: center; }
+
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 16px; border-radius: 20px; font-size: .9rem; z-index: 20; }
+
+  #setupMsg { padding: 20px; max-width: 500px; margin: 40px auto; background: #fff; border-radius: 12px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div id="setupMsg" class="hidden">
+  <h2>Setup needed</h2>
+  <p style="margin-top:8px">Open this file in a text editor and replace the <b>firebaseConfig</b> values near the bottom with the ones from your Firebase project.</p>
+</div>
+
+<!-- Login -->
+<div id="loginView" class="hidden">
+  <div class="login-box">
+    <h1>Daily Chiller Round</h1>
+    <p class="sub">Sign in to enter or view readings</p>
+    <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username"></div>
+    <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"></div>
+    <button class="btn-primary" id="loginBtn">Sign in</button>
+    <div class="error" id="loginError"></div>
+  </div>
+</div>
+
+<!-- Main app -->
+<div id="appView" class="hidden">
+  <header>
+    <div class="head-row">
+      <h1>Daily Chiller Round</h1>
+      <span class="net" id="net">Online</span>
+    </div>
+    <div class="controls">
+      <div><input type="date" id="dateInput" aria-label="Date"></div>
+      <div><input type="text" id="nameInput" placeholder="Your name" aria-label="Your name"></div>
+    </div>
+    <div class="progress"><span id="progText">0 of 23 done</span><div class="bar"><div id="progBar"></div></div></div>
+  </header>
+
+  <div id="list"></div>
+
+  <div class="actions">
+    <button class="btn-light" id="csvBtn">Download this day (CSV)</button>
+    <button class="btn-light" id="logoutBtn">Sign out</button>
+  </div>
+</div>
+
+<!-- Entry sheet -->
+<div id="sheet" class="hidden">
+  <div class="sheet-body">
+    <h2 id="sheetTitle"></h2>
+    <div class="sub" id="sheetSub"></div>
+
+    <div class="grid2">
+      <div class="field"><label for="f_set">Set temp (°C)</label><input id="f_set" type="number" inputmode="decimal" step="0.1"></div>
+      <div class="field"><label for="f_run">Running temp (°C)</label><input id="f_run" type="number" inputmode="decimal" step="0.1"></div>
+      <div class="field"><label for="f_tower">C tower temp (°C)</label><input id="f_tower" type="number" inputmode="decimal" step="0.1"></div>
+      <div class="field"><label for="f_suc">Suction (PSIG)</label><input id="f_suc" type="number" inputmode="decimal" step="1"></div>
+      <div class="field">
+        <label for="f_dis">Discharge (PSIG)</label>
+        <input id="f_dis" type="number" inputmode="decimal" step="1">
+        <div class="limit" id="disLimit"></div>
+      </div>
+      <div class="field"><label for="f_comp">Comp load (A)</label><input id="f_comp" type="number" inputmode="decimal" step="0.1"></div>
+      <div class="field"><label for="f_pump">Pump load (A)</label><input id="f_pump" type="number" inputmode="decimal" step="0.1"></div>
+      <div class="field"><label for="f_water">Water level</label>
+        <select id="f_water"><option value="">Select</option><option>OK</option><option>Low</option></select></div>
+      <div class="field"><label for="f_sound">Sound check</label>
+        <select id="f_sound"><option value="">Select</option><option>OK</option><option>Abnormal</option></select></div>
+      <div class="field"><label for="f_clean">Area / chiller clean</label>
+        <select id="f_clean"><option value="">Select</option><option>Clean</option><option>Not clean</option></select></div>
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn-light" id="cancelBtn">Cancel</button>
+      <button class="btn-primary" id="saveBtn">Save reading</button>
+    </div>
+    <div class="last-by" id="lastBy"></div>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, doc, setDoc, collection, query, where, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ============================================================
+   STEP: Paste your own Firebase settings here (from Firebase
+   console > Project settings > Your apps > Web app).
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyDldOIabncaWAiG73LUjyPmmVe9BqbDbkw",
+  authDomain: "daily-chiller-report.firebaseapp.com",
+  projectId: "daily-chiller-report",
+  storageBucket: "daily-chiller-report.firebasestorage.app",
+  messagingSenderId: "696931155259",
+  appId: "1:696931155259:web:5ec7a2ee517b352f8d0b1e"
+};
+
+/* Chiller list from the daily check list.
+   dis = discharge limit (PSIG). Suction has no fixed limit because it changes with set temperature. */
+const CHILLERS = [
+  { n: 1,  brand: "Green Box", on: "Husky",              dis: 350 },
+  { n: 2,  brand: "Daikin",    on: "Husky Oil",          dis: 340 },
+  { n: 3,  brand: "Trane",     on: "Netstal + AHUS",     dis: 400 },
+  { n: 4,  brand: "Kobesteel", on: "Clouser",            dis: 340 },
+  { n: 5,  brand: "RealTech",  on: "Jobo",               dis: 340 },
+  { n: 6,  brand: "York",      on: "Crate",              dis: 340 },
+  { n: 7,  brand: "SHINI",     on: "Crate 2",            dis: 340 },
+  { n: 8,  brand: "SHINI",     on: "Crate 4",            dis: 340 },
+  { n: 9,  brand: "SHINI",     on: "IML",                dis: 340 },
+  { n: 10, brand: "SHINI",     on: "6L Preform",         dis: 340 },
+  { n: 11, brand: "SHINI",     on: "Zam Zam",            dis: 340 },
+  { n: 12, brand: "Osaka",     on: "Aoki 1",             dis: 340 },
+  { n: 13, brand: "Osaka",     on: "Aoki 2",             dis: 340 },
+  { n: 14, brand: "Osaka",     on: "Aoki 3",             dis: 340 },
+  { n: 15, brand: "Matsui",    on: "ASB 1",              dis: 340 },
+  { n: 16, brand: "Matsui",    on: "ASB 2",              dis: 340 },
+  { n: 17, brand: "Matsui",    on: "ASB 3",              dis: 340 },
+  { n: 18, brand: "Matsui",    on: "ASB 4",              dis: 340 },
+  { n: 19, brand: "Matsui",    on: "ASB 5",              dis: 340 },
+  { n: 20, brand: "SHINI",     on: "IML (2)",            dis: 340 },
+  { n: 21, brand: "SHINI",     on: "19L Preform",        dis: 340 },
+  { n: 22, brand: "SHINI",     on: "19L, 6L Blow",       dis: 340 },
+  { n: 23, brand: "SHINI",     on: "19L PC",             dis: 340 }
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+if (firebaseConfig.apiKey.startsWith("PASTE")) {
+  $("setupMsg").classList.remove("hidden");
+  throw new Error("Firebase config not set");
+}
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = initializeFirestore(app, { localCache: persistentLocalCache() });
+
+let unsubscribe = null;
+let dayData = {};      // chillerNo -> saved reading
+let editing = null;    // chiller object being edited
+
+function todayStr() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+}
+const docId = (date, n) => `${date}_${String(n).padStart(2, "0")}`;
+const numOrNull = v => (v === "" || v === null || v === undefined) ? null : Number(v);
+const fmt = v => (v === null || v === undefined) ? "-" : v;
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.remove("hidden");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.add("hidden"), 2200);
+}
+
+/* ---------- Sign in / out ---------- */
+$("loginBtn").onclick = async () => {
+  $("loginError").textContent = "";
+  try {
+    await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+  } catch (e) {
+    $("loginError").textContent = "Could not sign in. Check your email and password. (" + (e.code || "error") + ")";
+  }
+};
+$("password").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+$("logoutBtn").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+  if (user) {
+    $("loginView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+    startApp();
+  } else {
+    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    $("appView").classList.add("hidden");
+    $("loginView").classList.remove("hidden");
+  }
+});
+
+/* ---------- Main screen ---------- */
+function startApp() {
+  $("nameInput").value = localStorage.getItem("chillerRoundName") || "";
+  if (!$("dateInput").value) $("dateInput").value = todayStr();
+  watchDay();
+}
+$("nameInput").addEventListener("input", e => localStorage.setItem("chillerRoundName", e.target.value));
+$("dateInput").addEventListener("change", watchDay);
+
+function watchDay() {
+  if (unsubscribe) unsubscribe();
+  const date = $("dateInput").value || todayStr();
+  dayData = {};
+  render();
+  const q = query(collection(db, "readings"), where("date", "==", date));
+  unsubscribe = onSnapshot(q, snap => {
+    dayData = {};
+    snap.forEach(d => { const v = d.data(); dayData[v.chiller] = v; });
+    render();
+  }, err => toast("Could not load data"));
+}
+
+function isFlagged(c, r) {
+  if (!r) return false;
+  return (r.dis !== null && r.dis !== undefined && r.dis > c.dis)
+      || r.water === "Low" || r.sound === "Abnormal" || r.clean === "Not clean";
+}
+
+function render() {
+  const list = $("list");
+  let done = 0;
+  list.innerHTML = CHILLERS.map(c => {
+    const r = dayData[c.n];
+    if (r) done++;
+    const flag = isFlagged(c, r);
+    const cls = r ? (flag ? "chiller flag" : "chiller done") : "chiller";
+    const disBad = r && r.dis !== null && r.dis > c.dis;
+    const vals = r
+      ? `Set ${fmt(r.set)}° &middot; Suc ${fmt(r.suc)} &middot; <span class="${disBad ? "bad" : ""}">Dis ${fmt(r.dis)}</span>`
+      : "No reading yet";
+    const badge = r ? (flag ? "Check" : "Done") : "Pending";
+    return `<div class="${cls}" data-n="${c.n}">
+      <div class="num">${c.n}</div>
+      <div class="info">
+        <div class="name">${esc(c.on)}</div>
+        <div class="brand">${esc(c.brand)}</div>
+        <div class="vals">${vals}</div>
+      </div>
+      <span class="badge">${badge}</span>
+    </div>`;
+  }).join("");
+  $("progText").textContent = `${done} of ${CHILLERS.length} done`;
+  $("progBar").style.width = (done / CHILLERS.length * 100) + "%";
+}
+
+$("list").addEventListener("click", e => {
+  const el = e.target.closest(".chiller");
+  if (!el) return;
+  openSheet(CHILLERS.find(c => c.n === Number(el.dataset.n)));
+});
+
+/* ---------- Entry sheet ---------- */
+const FIELDS = { set: "f_set", run: "f_run", tower: "f_tower", suc: "f_suc", dis: "f_dis", comp: "f_comp", pump: "f_pump" };
+const SELECTS = { water: "f_water", sound: "f_sound", clean: "f_clean" };
+
+function openSheet(c) {
+  editing = c;
+  const r = dayData[c.n] || {};
+  $("sheetTitle").textContent = `${c.n}. ${c.on}`;
+  $("sheetSub").textContent = `${c.brand} chiller - ${$("dateInput").value}`;
+  for (const k in FIELDS) $(FIELDS[k]).value = r[k] ?? "";
+  for (const k in SELECTS) $(SELECTS[k]).value = r[k] ?? "";
+  $("disLimit").textContent = `Limit: below ${c.dis} PSIG`;
+  $("lastBy").textContent = r.by ? `Last saved by ${r.by}` : "";
+  checkDis();
+  $("sheet").classList.remove("hidden");
+}
+function checkDis() {
+  const v = $("f_dis").value;
+  $("f_dis").classList.toggle("over", editing && v !== "" && Number(v) > editing.dis);
+}
+$("f_dis").addEventListener("input", checkDis);
+$("cancelBtn").onclick = () => $("sheet").classList.add("hidden");
+$("sheet").addEventListener("click", e => { if (e.target.id === "sheet") $("sheet").classList.add("hidden"); });
+
+$("saveBtn").onclick = () => {
+  const by = $("nameInput").value.trim();
+  if (!by) { toast("Please type your name at the top first"); return; }
+  const date = $("dateInput").value;
+  const data = { date, chiller: editing.n, by, updatedAt: serverTimestamp() };
+  for (const k in FIELDS) data[k] = numOrNull($(FIELDS[k]).value);
+  for (const k in SELECTS) data[k] = $(SELECTS[k]).value || null;
+
+  // Works offline too: it is stored on the phone and sent when internet returns.
+  setDoc(doc(db, "readings", docId(date, editing.n)), data, { merge: true })
+    .catch(() => toast("Save failed. Try again."));
+  $("sheet").classList.add("hidden");
+  toast(navigator.onLine ? "Saved" : "Saved on phone. Will sync when online");
+};
+
+/* ---------- CSV download ---------- */
+$("csvBtn").onclick = () => {
+  const head = ["Date","No","Brand","Install on","Set temp","Running temp","C tower temp","Suction PSIG","Discharge PSIG","Comp load A","Pump load A","Water level","Sound","Clean","Checked by"];
+  const rows = CHILLERS.map(c => {
+    const r = dayData[c.n] || {};
+    return [$("dateInput").value, c.n, c.brand, c.on, r.set, r.run, r.tower, r.suc, r.dis, r.comp, r.pump, r.water, r.sound, r.clean, r.by]
+      .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",");
+  });
+  const blob = new Blob([[head.join(",")].concat(rows).join("\n")], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `chiller-round-${$("dateInput").value}.csv`;
+  a.click();
+};
+
+/* ---------- Online / offline indicator ---------- */
+function updateNet() {
+  const n = $("net");
+  n.textContent = navigator.onLine ? "Online" : "Offline";
+  n.classList.toggle("off", !navigator.onLine);
+}
+window.addEventListener("online", updateNet);
+window.addEventListener("offline", updateNet);
+updateNet();
+</script>
+</body>
+</html>
