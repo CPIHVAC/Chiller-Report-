@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1e3a8a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Chiller Round">
@@ -66,8 +68,8 @@
   .done .badge { background: #dcfce7; color: var(--ok); }
   .flag .badge { background: #fee2e2; color: var(--bad); }
 
-  .actions { padding: 0 12px; max-width: 600px; margin: 6px auto 0; display: flex; gap: 8px; }
-  .actions button { flex: 1; }
+  .actions { padding: 0 12px; max-width: 600px; margin: 6px auto 0; display: flex; gap: 8px; flex-wrap: wrap; }
+  .actions button { flex: 1 1 45%; }
 
   /* Entry sheet */
   #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 10; display: flex; align-items: flex-end; justify-content: center; }
@@ -168,6 +170,7 @@
 
   <div class="actions">
     <button class="btn-light" id="csvBtn">Download this day (CSV)</button>
+    <button class="btn-light" id="pwBtn">Change my password</button>
     <button class="btn-light" id="logoutBtn">Sign out</button>
   </div>
 </div>
@@ -210,7 +213,7 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut, updatePassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, doc, setDoc, collection, query, where, onSnapshot, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ============================================================
@@ -300,6 +303,17 @@ $("loginBtn").onclick = async () => {
 };
 $("password").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
 $("logoutBtn").onclick = () => signOut(auth);
+$("pwBtn").onclick = async () => {
+  const np = prompt("Type your new password (at least 6 characters)");
+  if (!np) return;
+  if (np.length < 6) { toast("Password must be at least 6 characters"); return; }
+  try {
+    await updatePassword(auth.currentUser, np);
+    toast("Password changed");
+  } catch (e) {
+    toast(e.code === "auth/requires-recent-login" ? "Sign out, sign in again, then try once more" : "Could not change password");
+  }
+};
 
 onAuthStateChanged(auth, user => {
   if (user) {
@@ -514,6 +528,11 @@ function updateNet() {
 window.addEventListener("online", updateNet);
 window.addEventListener("offline", updateNet);
 updateNet();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
 </script>
 </body>
 </html>
